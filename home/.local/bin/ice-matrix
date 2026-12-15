@@ -1,0 +1,4 @@
+#!/bin/bash
+unset LINES COLUMNS
+sleep 0.45
+exec cmatrix -b -u 5

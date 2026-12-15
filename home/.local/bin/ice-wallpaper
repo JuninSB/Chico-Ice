@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+if (( !$# )); then
+  file=$(/usr/lib/qt6/bin/qml "$HOME/.local/share/ice-power/Wallpaper.qml" 2>&1 | sed -n "s/^.*qml: ICEPATH://p")
+  [[ -n "$file" ]] || exit 0
+  set -- "$file"
+fi
+file=$(realpath -e -- "$1")
+test -f "$file"
+qs -c caelestia ipc call wallpaper set "$file" || exec caelestia wallpaper -f "$file" -N

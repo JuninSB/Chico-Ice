@@ -1,0 +1,41 @@
+#!/usr/bin/python
+import os,sys,shutil,itertools
+from pathlib import Path
+from PIL import Image, ImageOps
+if len(sys.argv)>2:
+    sys.exit('Uso: img [arquivo]')
+path=Path(sys.argv[1]).expanduser().absolute() if len(sys.argv)==2 else Path.home()/'.local/share/wallpapers/arch-ice/vidro-azul.png'
+if not path.is_file():sys.exit('Imagem não encontrada.')
+if not sys.stdout.isatty():sys.exit('Abra img diretamente no terminal.')
+if os.environ.get('KITTY_WINDOW_ID'):
+    os.execlp('kitten','kitten','icat',str(path))
+cols,rows=shutil.get_terminal_size()
+try:
+    with Image.open(path) as raw:
+        raw.thumbnail((max(8,(cols-3)*7),max(12,(rows-5)*14)))
+        pic=ImageOps.exif_transpose(raw).convert('RGBA')
+except (OSError,ValueError) as err:sys.exit(str(err))
+bg=Image.new('RGB',pic.size,(12,23,38))
+bg.paste(pic,mask=pic.getchannel('A'))
+im=bg.quantize(colors=128,dither=Image.Dither.NONE)
+w,h=im.size
+pal=im.getpalette()
+out=['\033P0;1;0q"1;1;%d;%d'%(w,h)]
+for i in range(0,len(pal),3):
+    out.append('#%d;2;%d;%d;%d'%(i//3,*(round(c*100/255) for c in pal[i:i+3])))
+pix=im.load()
+for y in range(0,h,6):
+    bands={}
+    for k in range(min(6,h-y)):
+        for x in range(w):
+            color=pix[x,y+k]
+            if color not in bands:bands[color]=bytearray(w)
+            bands[color][x]|=1<<k
+    for color,band in bands.items():
+        out.append('$#%d'%color)
+        for v,g in itertools.groupby(band.rstrip(b'\x00')):
+            n=len(list(g))
+            out.append(('!%d'%n+chr(v+63)) if n>3 else chr(v+63)*n)
+    if y+6<h:out.append('-')
+out.append('\033\\\n')
+sys.stdout.write(''.join(out))

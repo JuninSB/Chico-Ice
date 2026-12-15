@@ -1,0 +1,7 @@
+[Unit]
+Description=Observar a playlist do login
+[Path]
+PathChanged=%h/Músicas/Midea/Login
+PathChanged=%h/Músicas/Midea/Main
+[Install]
+WantedBy=default.target

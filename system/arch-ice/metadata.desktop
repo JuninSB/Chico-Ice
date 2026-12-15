@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=Arch Ice
+Description=Login azul com vídeo e ondas
+Type=sddm-theme
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=arch-ice
+Theme-API=2.0
+QtVersion=6

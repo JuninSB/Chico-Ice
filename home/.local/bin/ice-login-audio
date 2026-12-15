@@ -1,0 +1,88 @@
+#!/usr/bin/python
+from pathlib import Path
+import os,shutil,tempfile
+src=Path.home()/'Músicas/Midea/Login'
+public=Path('/var/lib/arch-ice-login/media/Login')
+publish=(Path.home()/'.config/caelestia/publish-login').is_file()
+dst=public if publish else Path.home()/'.cache/chico-ice/Login'
+dst.mkdir(parents=True,exist_ok=True,mode=0o755)
+def audio(p):
+ return p.suffix.lower() in {'.mp3','.ogg','.opus','.flac','.wav','.m4a','.aac'} and not p.is_symlink() and p.is_file()
+if not src.is_dir() or src.is_symlink():quit()
+tracks={p.name:p for p in src.iterdir() if audio(p)} if publish else {}
+for name,p in tracks.items():
+ out=dst/name
+ if out.is_file() and out.stat().st_mtime_ns==p.stat().st_mtime_ns and out.stat().st_size==p.stat().st_size:continue
+ with tempfile.NamedTemporaryFile(dir=dst,delete=False) as tmp:
+  with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),'rb') as inp:shutil.copyfileobj(inp,tmp)
+ os.chmod(tmp.name,0o644)
+ os.utime(tmp.name,ns=(p.stat().st_atime_ns,p.stat().st_mtime_ns))
+ os.replace(tmp.name,out)
+for p in dst.iterdir():
+ if audio(p) and p.name not in tracks:p.unlink()
+
+# 48 FFT bands per 32 ms frame.
+import subprocess,struct
+from PIL import Image
+cache=dst.parent/'Waves'
+cache.mkdir(mode=0o755,exist_ok=True)
+def prepare(dst,tracks,cache):
+ for name in tracks:
+  source=dst/name
+  cover=cache/(name+'.jpg')
+  if not cover.exists() or cover.stat().st_mtime_ns!=source.stat().st_mtime_ns:
+   with tempfile.NamedTemporaryFile(dir=cache,delete=False) as tmp:
+    result=subprocess.run(['ffmpeg','-v','error','-nostdin','-y','-i',str(source),'-map','0:v:0?','-frames:v','1','-vf','scale=144:144:force_original_aspect_ratio=increase,crop=144:144','-f','image2','-c:v','mjpeg',tmp.name],stderr=subprocess.DEVNULL)
+   if result.returncode==0 and os.path.getsize(tmp.name):
+    os.chmod(tmp.name,0o644)
+    os.utime(tmp.name,ns=(source.stat().st_atime_ns,source.stat().st_mtime_ns))
+    os.replace(tmp.name,cover)
+   else:
+    os.unlink(tmp.name)
+    cover.unlink(missing_ok=True)
+  target=cache/(name+'.spectrum.png')
+  if target.exists() and target.stat().st_mtime_ns==source.stat().st_mtime_ns:continue
+  import ctypes,math
+  lib=ctypes.CDLL("libfftw3f.so.3")
+  N=2048; hop=1024; bands=48
+  array=(ctypes.c_float*N)()
+  output=(ctypes.c_float*(N+2))()
+  lib.fftwf_plan_dft_r2c_1d.restype=ctypes.c_void_p
+  lib.fftwf_plan_dft_r2c_1d.argtypes=[ctypes.c_int,ctypes.c_void_p,ctypes.c_void_p,ctypes.c_uint]
+  lib.fftwf_execute.argtypes=[ctypes.c_void_p]
+  lib.fftwf_destroy_plan.argtypes=[ctypes.c_void_p]
+  plan=lib.fftwf_plan_dft_r2c_1d(N,array,output,64)
+  window=[0.5-0.5*math.cos(2*math.pi*i/(N-1)) for i in range(N)]
+  edges=[max(1,min(N//2,round(40*(16000/40)**(i/bands)*N/32000))) for i in range(bands+1)]
+  cmd=['ffmpeg','-nostdin','-v','error','-i',str(source),'-vn','-ac','1','-ar','32000','-f','s16le','-']
+  pixels=bytearray()
+  with subprocess.Popen(cmd,stdout=subprocess.PIPE) as proc:
+   previous=bytes(hop*2)
+   while block:=proc.stdout.read(hop*2):
+    block=block.ljust(hop*2,b'\0')
+    samples=struct.unpack('<2048h',previous+block)
+    for i in range(N):array[i]=samples[i]*window[i]
+    lib.fftwf_execute(plan)
+    for k in range(bands):
+     lo=edges[k]; hi=max(lo+1,edges[k+1])
+     energy=max(math.hypot(output[2*i],output[2*i+1]) for i in range(lo,min(hi,N//2)))
+     db=20*math.log10(max(energy/(32768*N/2),1e-8))
+     pixels.append(round(255*max(0,min(1,(db+75)/65))))
+    previous=block
+  lib.fftwf_destroy_plan(plan)
+  if proc.returncode or not pixels:continue
+  pixels.extend(bytes((-len(pixels))%(48*3)))
+  img=Image.frombytes('RGB',(16,len(pixels)//48),bytes(pixels))
+  with tempfile.NamedTemporaryFile(dir=cache,delete=False) as tmp:img.save(tmp,format='PNG')
+  os.chmod(tmp.name,0o644)
+  os.utime(tmp.name,ns=(source.stat().st_atime_ns,source.stat().st_mtime_ns))
+  os.replace(tmp.name,target)
+ for f in list(cache.glob('*.spectrum.png'))+list(cache.glob('*.jpg')):
+  stem=f.name[:-13] if f.name.endswith('.spectrum.png') else f.name[:-4]
+  if stem not in tracks:f.unlink()
+
+prepare(dst,tracks,cache)
+main=src.parent/'Main'
+private=Path.home()/'.cache/arch-ice-main'
+private.mkdir(mode=0o700,exist_ok=True)
+prepare(main,{p.name:p for p in main.iterdir() if audio(p)},private)

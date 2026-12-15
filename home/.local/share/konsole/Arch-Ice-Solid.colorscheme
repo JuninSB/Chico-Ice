@@ -1,0 +1,23 @@
+[Background]
+Color=12,23,38
+[Foreground]
+Color=210,229,244
+[Color0]
+Color=30,45,60
+[Color1]
+Color=239,107,115
+[Color2]
+Color=129,200,165
+[Color3]
+Color=235,203,139
+[Color4]
+Color=88,166,222
+[Color5]
+Color=181,154,218
+[Color6]
+Color=112,205,216
+[Color7]
+Color=210,229,244
+[General]
+Description=Arch Ice Solid
+Opacity=1

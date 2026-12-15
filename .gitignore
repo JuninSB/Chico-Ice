@@ -1,0 +1,10 @@
+__pycache__/
+*.log
+*.bak
+.env
+*.mp3
+*.flac
+*.wav
+*.ogg
+*.m4a
+src/fetch/fetch

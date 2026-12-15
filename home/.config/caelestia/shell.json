@@ -1,0 +1,81 @@
+{
+  "appearance": {
+    "transparency": {
+      "enabled": true,
+      "base": 0.91,
+      "layers": 0.25
+    }
+  },
+  "general": {
+    "apps": {
+      "terminal": [
+        "konsole"
+      ],
+      "explorer": [
+        "dolphin"
+      ],
+      "audio": [
+        "pavucontrol"
+      ]
+    },
+    "idle": {
+      "lockBeforeSleep": true,
+      "inhibitWhenAudio": false,
+      "inhibitWhenCharging": false,
+      "timeouts": [
+        {
+          "timeout": 120,
+          "idleAction": "lock",
+          "respectInhibitors": true
+        },
+        {
+          "timeout": 300,
+          "idleAction": "dpms off",
+          "returnAction": "dpms on"
+        }
+      ]
+    }
+  },
+  "bar": {
+    "persistent": false,
+    "showOnHover": false,
+    "entries": []
+  },
+  "border": {
+    "thickness": 0,
+    "screenRounding": 0
+  },
+  "background": {
+    "enabled": true,
+    "wallpaperEnabled": true,
+    "visualiser": {
+      "enabled": false
+    }
+  },
+  "lock": {
+    "enabled": true,
+    "useWallpaper": true,
+    "hideNotifs": false,
+    "enableFprint": false,
+    "enableFaceAuth": false
+  },
+  "paths": {
+    "wallpaperDir": "@HOME@/.local/share/wallpapers/arch-ice"
+  },
+  "utilities": {
+    "showOnHover": false
+  },
+  "launcher": {
+    "showOnHover": false
+  },
+  "dashboard": {
+    "showOnHover": false
+  },
+  "sidebar": {
+    "showOnHover": false
+  },
+  "osd": {
+    "enabled": true,
+    "showOnHover": true
+  }
+}

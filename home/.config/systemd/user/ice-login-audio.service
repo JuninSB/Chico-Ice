@@ -1,0 +1,7 @@
+[Unit]
+Description=Atualizar músicas do SDDM
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/ice-login-audio
+[Install]
+WantedBy=default.target

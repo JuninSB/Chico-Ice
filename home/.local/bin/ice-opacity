@@ -1,0 +1,24 @@
+#!/usr/bin/python
+import subprocess,json
+def read(*cmd):
+    return subprocess.check_output(cmd,text=True).strip()
+def db(*args):
+    return read('qdbus6',*args)
+active=json.loads(read('hyprctl','-j','activewindow'))
+services=[x.strip() for x in db().splitlines() if x.strip().startswith('org.kde.konsole-')]
+focused='org.kde.konsole-'+str(active.get('pid'))
+if focused in services: services=[focused]
+for name in services:
+    try:
+        paths=db(name).splitlines()
+        ids={db(name,w,'org.kde.konsole.Window.currentSession') for w in paths if w.startswith('/Windows/')}
+        for sid in ids:
+            path='/Sessions/'+sid
+            profile=db(name,path,'org.kde.konsole.Session.profile')
+            if profile not in ('Arch Ice','Arch Ice Solid'): continue
+            target='Arch Ice Solid' if profile=='Arch Ice' else 'Arch Ice'
+            db(name,path,'org.kde.konsole.Session.setProfile',target)
+            if db(name,path,'org.kde.konsole.Session.profile')!=target:
+                db(name,path,'org.kde.konsole.Session.setProfile',target.replace(' ','-'))
+    except subprocess.CalledProcessError:
+        continue
